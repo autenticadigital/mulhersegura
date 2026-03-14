@@ -1032,11 +1032,12 @@
         </div>
         <div class="panic-half panic-half-bottom" id="panic-half-sms">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="2.2" style="margin-bottom:2px"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          <span class="panic-btn-sub" style="font-size:10px;letter-spacing:1.5px">ENVIAR SMS</span>
+          <span class="panic-btn-sub" style="font-size:10px;letter-spacing:1.5px">SEGURAR PARA ENVIAR</span>
+          <span class="panic-countdown-text" id="panic-direct-countdown" style="font-size:10px;letter-spacing:1px;opacity:0.8;display:none;">2s</span>
         </div>
       </div>
     </div>
-    <div class="panic-hint" id="panic-hint-text">SOS: ver mensagem antes de enviar &nbsp;|&nbsp; SMS: envio direto</div>
+    <div class="panic-hint" id="panic-hint-text">SOS: toque para ver mensagem &nbsp;|&nbsp; SMS: segurar para enviar</div>
   </div>
 
   <div class="bottom-nav">
@@ -1330,6 +1331,7 @@ function refreshLocation() {
   navigator.geolocation.getCurrentPosition(
     pos => {
       appState.currentLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      appState.gpsAccuracy = pos.coords.accuracy;
       appState.locationError = null;
       updateLocationDisplay();
     },
@@ -1433,8 +1435,11 @@ function getLocationString() {
 
 // ===== PANIC =====
 let holdTimeout = null;
-let tapCount = 0;
 let tapTimer = null;
+
+let directSmsHoldTimer = null;
+let directSmsCountdownInterval = null;
+let directSmsCountdown = 2; // In seconds
 
 const panicBtn   = document.getElementById('main-panic-btn');
 const halveSOS   = document.getElementById('panic-half-sos');
@@ -1443,6 +1448,7 @@ const smsPreview = document.getElementById('panic-sms-preview');
 const smsText    = document.getElementById('sms-preview-text');
 const smsConfirm = document.getElementById('sms-confirm-btn');
 const smsCancel  = document.getElementById('sms-cancel-btn');
+const panicDirectCountdownEl = document.getElementById('panic-direct-countdown');
 
 // --- Metade superior: abre preview da mensagem ---
 function openSMSPreview() {
@@ -1480,9 +1486,51 @@ smsCancel.addEventListener('touchend',   (e) => { e.preventDefault(); e.stopProp
 smsCancel.addEventListener('mouseup',    (e) => { e.stopPropagation(); closeSMSPreview(); });
 
 // --- Metade inferior: SMS direto sem preview ---
-halveSMS.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); });
-halveSMS.addEventListener('touchend',   (e) => { e.preventDefault(); e.stopPropagation(); sendSOSDirect(); });
-halveSMS.addEventListener('mouseup',    (e) => { e.stopPropagation(); sendSOSDirect(); });
+halveSMS.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); startDirectSMSCountdown(); });
+halveSMS.addEventListener('touchend',   (e) => { e.preventDefault(); e.stopPropagation(); stopDirectSMSCountdown(); });
+halveSMS.addEventListener('mousedown',    (e) => { e.stopPropagation(); startDirectSMSCountdown(); });
+halveSMS.addEventListener('mouseup',    (e) => { e.stopPropagation(); stopDirectSMSCountdown(); });
+
+function startDirectSMSCountdown() {
+  if (appState.contacts.length === 0) {
+    showToast('⚠️ Cadastre contatos de emergência primeiro!');
+    setTimeout(() => showScreen('contacts'), 1500);
+    return;
+  }
+
+  directSmsCountdown = 2;
+  panicDirectCountdownEl.textContent = `${directSmsCountdown}s`;
+  panicDirectCountdownEl.style.display = 'block';
+  panicBtn.classList.add('active-hold'); // Adiciona classe para feedback visual
+  halveSMS.classList.add('active-hold');
+
+  directSmsHoldTimer = setTimeout(() => {
+    sendSOS();
+    stopDirectSMSCountdown();
+  }, 2000);
+
+  directSmsCountdownInterval = setInterval(() => {
+    directSmsCountdown--;
+    if (directSmsCountdown > 0) {
+      panicDirectCountdownEl.textContent = `${directSmsCountdown}s`;
+      if (appState.settings.vibrate && navigator.vibrate) navigator.vibrate(30);
+    } else {
+      panicDirectCountdownEl.textContent = 'ENVIANDO...';
+    }
+  }, 1000);
+
+  if (appState.settings.vibrate && navigator.vibrate) navigator.vibrate(60);
+}
+
+function stopDirectSMSCountdown() {
+  clearTimeout(directSmsHoldTimer);
+  clearInterval(directSmsCountdownInterval);
+  panicDirectCountdownEl.style.display = 'none';
+  panicDirectCountdownEl.textContent = '2s';
+  directSmsCountdown = 2;
+  panicBtn.classList.remove('active-hold');
+  halveSMS.classList.remove('active-hold');
+}
 
 function sendSOSDirect() {
   if (appState.contacts.length === 0) {
