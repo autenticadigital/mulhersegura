@@ -1,0 +1,2101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#4a0072">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SafeRun">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Andar Segura</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --purple-deep: #1a0028;
+    --purple-dark: #2d0045;
+    --purple-mid: #4a0072;
+    --purple-vivid: #7b00cc;
+    --purple-bright: #a020f0;
+    --purple-light: #c060ff;
+    --purple-pale: #e8b0ff;
+    --red-panic: #ff1744;
+    --red-dark: #b71c1c;
+    --gold: #ffd600;
+    --white: #ffffff;
+    --off-white: #f5e6ff;
+    --gray: #8a6a9a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--purple-deep);
+    color: var(--white);
+    user-select: none;
+  }
+
+  /* ===== SCREENS ===== */
+  .screen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+    overflow-y: auto;
+  }
+  .screen.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  /* ===== NOISE TEXTURE OVERLAY ===== */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    opacity: 0.4;
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ===== HOME SCREEN ===== */
+  #screen-home {
+    background: radial-gradient(ellipse at 30% 20%, #3d0060 0%, var(--purple-deep) 60%);
+  }
+
+  .home-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 52px 24px 16px;
+  }
+
+  .logo-area {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .logo-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 3px;
+    background: linear-gradient(135deg, var(--purple-light), var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .btn-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-icon:active { background: rgba(255,255,255,0.15); }
+
+  /* Status bar */
+  .status-bar {
+    margin: 0 24px;
+    padding: 12px 16px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--purple-pale);
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #4caf50;
+    box-shadow: 0 0 8px #4caf50;
+    animation: pulse-green 2s infinite;
+  }
+  @keyframes pulse-green {
+    0%, 100% { opacity: 1; } 50% { opacity: 0.4; }
+  }
+
+  /* Main panic button */
+  .panic-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    position: relative;
+  }
+
+  .panic-rings {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(192, 96, 255, 0.2);
+    animation: expand-ring 3s ease-out infinite;
+  }
+  .ring:nth-child(1) { width: 280px; height: 280px; animation-delay: 0s; }
+  .ring:nth-child(2) { width: 240px; height: 240px; animation-delay: 0.6s; }
+  .ring:nth-child(3) { width: 200px; height: 200px; animation-delay: 1.2s; }
+
+  @keyframes expand-ring {
+    0% { opacity: 0.6; transform: scale(0.95); }
+    100% { opacity: 0; transform: scale(1.15); }
+  }
+
+  .panic-btn {
+    position: relative;
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #ff4569, var(--red-panic) 50%, var(--red-dark));
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow:
+      0 0 0 6px rgba(255, 23, 68, 0.15),
+      0 0 40px rgba(255, 23, 68, 0.4),
+      0 20px 60px rgba(0,0,0,0.5);
+    transition: width 0.35s ease, height 0.35s ease, border-radius 0.35s ease, box-shadow 0.15s;
+    z-index: 2;
+  }
+
+  /* Estado expandido: vira card retangular */
+  .panic-btn.preview-open {
+    width: 280px;
+    height: auto;
+    min-height: 180px;
+    border-radius: 24px;
+    cursor: default;
+  }
+
+  .panic-half {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    transition: background 0.15s;
+  }
+
+  .panic-half-top  { padding-top: 18px; }
+  .panic-half-bottom { padding-bottom: 18px; }
+
+  .panic-half-top:active    { background: rgba(255,255,255,0.13); }
+  .panic-half-bottom:active { background: rgba(0,0,0,0.20); }
+
+  /* Oculta a metade superior quando preview está aberto */
+  .panic-btn.preview-open .panic-half-top { display: none; }
+  .panic-btn.preview-open #panic-divider  { display: none; }
+
+  .panic-divider {
+    height: 1px;
+    background: rgba(255,255,255,0.28);
+    flex-shrink: 0;
+    margin: 0 24px;
+  }
+
+  /* Preview SMS dentro do botão */
+  .panic-sms-preview {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    padding: 18px 18px 14px;
+    gap: 12px;
+    flex: 1;
+  }
+
+  .panic-btn.preview-open .panic-sms-preview {
+    display: flex;
+  }
+
+  .sms-preview-text {
+    font-size: 11px;
+    color: rgba(255,255,255,0.9);
+    line-height: 1.5;
+    text-align: center;
+    background: rgba(0,0,0,0.2);
+    border-radius: 10px;
+    padding: 10px 12px;
+    width: 100%;
+    max-height: 90px;
+    overflow-y: auto;
+    word-break: break-word;
+  }
+
+  .sms-confirm-btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 28px;
+    background: rgba(255,255,255,0.18);
+    border: 2px solid rgba(255,255,255,0.6);
+    border-radius: 50px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    color: white;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+    transition: background 0.15s;
+    width: 100%;
+    justify-content: center;
+  }
+  .sms-confirm-btn:active { background: rgba(255,255,255,0.32); }
+
+  .sms-cancel-btn {
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.45);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    padding: 4px 8px;
+  }
+  .sms-cancel-btn:active { color: rgba(255,255,255,0.8); }
+
+  .panic-btn-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    letter-spacing: 3px;
+    color: white;
+    line-height: 1;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+  .panic-btn-sub {
+    font-size: 11px;
+    color: rgba(255,255,255,0.75);
+    letter-spacing: 1px;
+    margin-top: 4px;
+    font-weight: 500;
+  }
+
+  .panic-hint {
+    margin-top: 28px;
+    font-size: 13px;
+    color: var(--gray);
+    text-align: center;
+    letter-spacing: 0.5px;
+  }
+
+  /* Bottom nav */
+  .bottom-nav {
+    display: flex;
+    padding: 12px 24px 28px;
+    gap: 8px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    background: rgba(0,0,0,0.2);
+    backdrop-filter: blur(10px);
+  }
+
+  .nav-btn {
+    flex: 1;
+    padding: 10px 6px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+    font-size: 11px;
+    color: var(--gray);
+    font-weight: 500;
+  }
+  .nav-btn.active-nav {
+    background: rgba(122, 0, 204, 0.25);
+    border-color: rgba(160, 32, 240, 0.4);
+    color: var(--purple-light);
+  }
+  .nav-btn:active { background: rgba(255,255,255,0.1); }
+
+  /* ===== COUNTDOWN OVERLAY ===== */
+  #screen-countdown {
+    background: radial-gradient(ellipse at center, #3d0010, #1a0005);
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+
+  .countdown-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 4px;
+    color: rgba(255,255,255,0.6);
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  .countdown-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 140px;
+    line-height: 1;
+    color: var(--red-panic);
+    text-shadow: 0 0 80px rgba(255,23,68,0.8);
+    animation: countdown-pulse 1s ease-in-out infinite;
+  }
+
+  @keyframes countdown-pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+
+  .countdown-subtitle {
+    font-size: 14px;
+    color: rgba(255,255,255,0.5);
+    margin-top: 12px;
+    text-align: center;
+  }
+
+  .btn-cancel-countdown {
+    margin-top: 48px;
+    padding: 16px 48px;
+    background: rgba(255,255,255,0.1);
+    border: 2px solid rgba(255,255,255,0.3);
+    border-radius: 50px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: white;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: background 0.2s;
+  }
+  .btn-cancel-countdown:active { background: rgba(255,255,255,0.2); }
+
+  /* ===== SENDING SCREEN ===== */
+  #screen-sending {
+    background: radial-gradient(ellipse at center, #1a3a00, #0a1500);
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    gap: 20px;
+  }
+
+  .sending-icon {
+    animation: sending-spin 1.5s linear infinite;
+  }
+
+  @keyframes sending-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .sending-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    letter-spacing: 4px;
+    color: #4caf50;
+  }
+
+  .sending-contacts {
+    width: 90%;
+    max-width: 360px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .contact-sending-item {
+    padding: 12px 16px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 12px;
+    border-left: 3px solid #4caf50;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* ===== CONTACTS SCREEN ===== */
+  #screen-contacts {
+    background: radial-gradient(ellipse at 70% 10%, #2a0040, var(--purple-deep));
+    padding: 0;
+  }
+
+  .screen-header {
+    padding: 52px 24px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .screen-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 3px;
+    background: linear-gradient(135deg, var(--purple-light), var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .contacts-list {
+    flex: 1;
+    padding: 16px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+  }
+
+  .contact-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 18px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: relative;
+  }
+
+  .contact-avatar {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--purple-mid), var(--purple-bright));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .contact-info { flex: 1; min-width: 0; }
+  .contact-name { font-weight: 700; font-size: 15px; }
+  .contact-phone { font-size: 13px; color: var(--gray); margin-top: 2px; }
+  .contact-order {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--purple-vivid);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .btn-delete {
+    background: rgba(255,23,68,0.15);
+    border: 1px solid rgba(255,23,68,0.3);
+    color: var(--red-panic);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .add-contact-form {
+    margin: 0 24px 20px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .form-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--purple-pale);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .form-row { display: flex; gap: 8px; }
+
+  .form-input {
+    flex: 1;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: white;
+    outline: none;
+    transition: border-color 0.2s;
+    min-width: 0;
+  }
+  .form-input::placeholder { color: rgba(255,255,255,0.3); }
+  .form-input:focus { border-color: var(--purple-vivid); }
+
+  .btn-add {
+    padding: 12px 20px;
+    background: linear-gradient(135deg, var(--purple-vivid), var(--purple-bright));
+    border: none;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: white;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: opacity 0.2s;
+    white-space: nowrap;
+  }
+  .btn-add:active { opacity: 0.8; }
+
+  .empty-state {
+    text-align: center;
+    padding: 32px 24px;
+    color: var(--gray);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* ===== RUN SCREEN ===== */
+  #screen-run {
+    background: radial-gradient(ellipse at 50% 0%, #002a1a, var(--purple-deep));
+  }
+
+  .run-header {
+    padding: 52px 24px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .run-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #4caf50;
+    font-weight: 700;
+  }
+
+  .run-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #4caf50;
+    box-shadow: 0 0 8px #4caf50;
+    animation: pulse-green 1s infinite;
+  }
+
+  .run-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 0 24px;
+    margin-top: 8px;
+  }
+
+  .stat-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 16px;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--gray);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 700;
+  }
+
+  .stat-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    letter-spacing: 1px;
+    margin-top: 4px;
+    color: var(--purple-light);
+  }
+
+  .stat-unit {
+    font-size: 12px;
+    color: var(--gray);
+    margin-left: 4px;
+  }
+
+  .run-coords {
+    margin: 12px 24px 0;
+    background: rgba(76, 175, 80, 0.08);
+    border: 1px solid rgba(76, 175, 80, 0.2);
+    border-radius: 14px;
+    padding: 12px 16px;
+    font-size: 12px;
+    color: rgba(76, 175, 80, 0.9);
+    font-family: monospace;
+    letter-spacing: 0.5px;
+  }
+
+  .run-panic-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .run-panic-btn {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #ff4569, var(--red-panic) 50%, var(--red-dark));
+    border: none;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 40px rgba(255,23,68,0.5), 0 20px 40px rgba(0,0,0,0.4);
+    transition: transform 0.15s;
+  }
+  .run-panic-btn:active { transform: scale(0.93); }
+
+  .btn-stop-run {
+    margin-top: 24px;
+    padding: 14px 40px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 50px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: white;
+    cursor: pointer;
+    letter-spacing: 1px;
+  }
+  .btn-stop-run:active { background: rgba(255,255,255,0.15); }
+
+  /* ===== DISCRETE SCREEN (fake calculator) ===== */
+  #screen-discrete {
+    background: #1c1c1e;
+    z-index: 200;
+  }
+
+  .calc-display {
+    background: #1c1c1e;
+    padding: 20px 24px 10px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .calc-expression {
+    font-size: 18px;
+    color: rgba(255,255,255,0.4);
+    min-height: 24px;
+    margin-bottom: 4px;
+    font-weight: 300;
+    letter-spacing: 1px;
+  }
+
+  .calc-result {
+    font-size: 64px;
+    color: white;
+    font-weight: 200;
+    letter-spacing: -2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .calc-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: #3a3a3c;
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+
+  .calc-btn {
+    background: #2c2c2e;
+    border: none;
+    color: white;
+    font-size: 22px;
+    font-weight: 400;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: filter 0.1s;
+    min-height: 72px;
+    position: relative;
+  }
+  .calc-btn:active { filter: brightness(1.4); }
+
+  .calc-btn.op { background: #ff9f0a; font-weight: 600; }
+  .calc-btn.func { background: #636366; }
+  .calc-btn.zero { grid-column: span 2; justify-content: flex-start; padding-left: 28px; }
+
+  /* Hidden panic zone in calculator — triple tap on = */
+  .calc-btn.eq {
+    background: #ff9f0a;
+    font-weight: 600;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ===== SETTINGS SCREEN ===== */
+  #screen-settings {
+    background: radial-gradient(ellipse at 30% 80%, #2a0040, var(--purple-deep));
+  }
+
+  .settings-list {
+    padding: 16px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .setting-group-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--gray);
+    font-weight: 700;
+    padding: 8px 0 4px;
+  }
+
+  .setting-item {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+  }
+  .setting-item:active { background: rgba(255,255,255,0.08); }
+
+  .setting-left { flex: 1; }
+  .setting-name { font-size: 15px; font-weight: 500; }
+  .setting-desc { font-size: 12px; color: var(--gray); margin-top: 3px; }
+
+  .toggle {
+    width: 50px; height: 28px;
+    border-radius: 14px;
+    background: rgba(255,255,255,0.15);
+    position: relative;
+    cursor: pointer;
+    transition: background 0.3s;
+    flex-shrink: 0;
+  }
+  .toggle.on { background: var(--purple-vivid); }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: white;
+    transition: transform 0.3s;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  }
+  .toggle.on::after { transform: translateX(22px); }
+
+  .setting-badge {
+    padding: 4px 10px;
+    background: rgba(122,0,204,0.3);
+    border: 1px solid rgba(160,32,240,0.4);
+    border-radius: 20px;
+    font-size: 12px;
+    color: var(--purple-pale);
+  }
+
+  /* ===== SAFE MSG ===== */
+  .safe-message-box {
+    margin: 0 24px 16px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 14px;
+  }
+
+  .msg-label {
+    font-size: 12px;
+    color: var(--gray);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+
+  .msg-textarea {
+    width: 100%;
+    background: transparent;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: white;
+    resize: none;
+    outline: none;
+    line-height: 1.5;
+    min-height: 60px;
+  }
+  .msg-textarea::placeholder { color: rgba(255,255,255,0.3); }
+
+  /* ===== SPLASH ===== */
+  #screen-splash {
+    background: var(--purple-deep);
+    align-items: center;
+    justify-content: center;
+    z-index: 300;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .splash-logo {
+    animation: splash-in 0.6s ease both;
+  }
+
+  @keyframes splash-in {
+    from { transform: scale(0.7); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .splash-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    letter-spacing: 8px;
+    background: linear-gradient(135deg, var(--purple-light), var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: splash-in 0.6s 0.2s ease both;
+  }
+
+  .splash-tagline {
+    font-size: 13px;
+    color: var(--gray);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    animation: splash-in 0.6s 0.4s ease both;
+  }
+
+  /* ===== ALERT TOAST ===== */
+  .toast {
+    position: fixed;
+    top: 60px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: rgba(40,40,40,0.95);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 500;
+    color: white;
+    z-index: 10000;
+    opacity: 0;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ===== DISCRETE HINT ===== */
+  .discrete-hint {
+    position: absolute;
+    bottom: 80px;
+    right: 16px;
+    font-size: 10px;
+    color: rgba(255,255,255,0.08);
+    letter-spacing: 1px;
+    text-align: right;
+  }
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- SPLASH -->
+<div class="screen active" id="screen-splash">
+  <svg class="splash-logo" width="100" height="100" viewBox="0 0 100 100">
+    <defs>
+      <radialGradient id="sg1" cx="40%" cy="35%">
+        <stop offset="0%" stop-color="#c060ff"/>
+        <stop offset="100%" stop-color="#4a0072"/>
+      </radialGradient>
+    </defs>
+    <!-- Shield -->
+    <path d="M50 8 L82 22 L82 50 Q82 72 50 92 Q18 72 18 50 L18 22 Z" fill="url(#sg1)" opacity="0.9"/>
+    <!-- Female symbol inside -->
+    <circle cx="50" cy="42" r="14" fill="none" stroke="white" stroke-width="3"/>
+    <line x1="50" y1="56" x2="50" y2="70" stroke="white" stroke-width="3" stroke-linecap="round"/>
+    <line x1="42" y1="63" x2="58" y2="63" stroke="white" stroke-width="3" stroke-linecap="round"/>
+    <!-- Shout lines like constructivist image -->
+    <line x1="66" y1="30" x2="78" y2="22" stroke="#ffd600" stroke-width="2" opacity="0.8"/>
+    <line x1="68" y1="38" x2="82" y2="33" stroke="#ffd600" stroke-width="2" opacity="0.6"/>
+    <line x1="66" y1="46" x2="82" y2="45" stroke="#ffd600" stroke-width="1.5" opacity="0.4"/>
+  </svg>
+  <div class="splash-title">ANDAR SEGURA</div>
+  <div class="splash-tagline">Proteção Feminina</div>
+</div>
+
+<!-- HOME SCREEN -->
+<div class="screen" id="screen-home">
+  <div class="home-header">
+    <div class="logo-area">
+      <svg class="logo-icon" width="44" height="44" viewBox="0 0 100 100">
+        <path d="M50 8 L82 22 L82 50 Q82 72 50 92 Q18 72 18 50 L18 22 Z" fill="#7b00cc" opacity="0.9"/>
+        <circle cx="50" cy="42" r="14" fill="none" stroke="white" stroke-width="3"/>
+        <line x1="50" y1="56" x2="50" y2="70" stroke="white" stroke-width="3" stroke-linecap="round"/>
+        <line x1="42" y1="63" x2="58" y2="63" stroke="white" stroke-width="3" stroke-linecap="round"/>
+        <line x1="66" y1="30" x2="78" y2="22" stroke="#ffd600" stroke-width="2"/>
+        <line x1="68" y1="38" x2="82" y2="33" stroke="#ffd600" stroke-width="2"/>
+      </svg>
+      <span class="logo-text">ANDAR SEGURA</span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <div class="btn-icon" onclick="goDiscrete()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12" y2="18"/></svg>
+      </div>
+      <div class="btn-icon" onclick="showScreen('settings')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="status-bar" id="home-status">
+    <div class="status-dot"></div>
+    <span id="status-text">GPS ativo · Pronta para proteger</span>
+    <span id="contact-badge" style="margin-left:auto;font-size:11px;background:rgba(122,0,204,0.3);padding:2px 8px;border-radius:10px;"></span>
+  </div>
+
+  <div class="panic-area">
+    <div class="panic-rings">
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="panic-btn" id="main-panic-btn">
+        <!-- Estado normal -->
+        <div class="panic-half panic-half-top" id="panic-half-sos">
+          <span class="panic-btn-label">SOS</span>
+          <span class="panic-btn-sub">VER MENSAGEM</span>
+        </div>
+        <div class="panic-divider" id="panic-divider"></div>
+        <!-- Estado preview SMS (oculto por padrão) -->
+        <div class="panic-sms-preview" id="panic-sms-preview">
+          <div class="sms-preview-text" id="sms-preview-text"></div>
+          <button class="sms-confirm-btn" id="sms-confirm-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            ENVIAR
+          </button>
+          <button class="sms-cancel-btn" id="sms-cancel-btn">✕ cancelar</button>
+        </div>
+        <div class="panic-half panic-half-bottom" id="panic-half-sms">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="2.2" style="margin-bottom:2px"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span class="panic-btn-sub" style="font-size:10px;letter-spacing:1.5px">ENVIAR SMS</span>
+        </div>
+      </div>
+    </div>
+    <div class="panic-hint" id="panic-hint-text">SOS: ver mensagem antes de enviar &nbsp;|&nbsp; SMS: envio direto</div>
+  </div>
+
+  <div class="bottom-nav">
+    <div class="nav-btn active-nav" onclick="showScreen('home')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Início
+    </div>
+    <div class="nav-btn" onclick="showScreen('run')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M9 20l1-8-2-3h8l-2 3 1 8"/><path d="M6 15s2 2 6 0 6 0 6 0"/></svg>
+      Marcha
+    </div>
+    <div class="nav-btn" onclick="showScreen('contacts')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Contatos
+    </div>
+    <div class="nav-btn" onclick="showScreen('settings')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+      Config
+    </div>
+  </div>
+</div>
+
+<!-- COUNTDOWN SCREEN -->
+<div class="screen" id="screen-countdown">
+  <div class="countdown-title">ENVIANDO SOS EM</div>
+  <div class="countdown-number" id="countdown-num">5</div>
+  <div class="countdown-subtitle">Solte para cancelar</div>
+  <button class="btn-cancel-countdown" onclick="cancelPanic()">✕ CANCELAR</button>
+</div>
+
+<!-- SENDING SCREEN -->
+<div class="screen" id="screen-sending">
+  <svg class="sending-icon" width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#4caf50" stroke-width="2">
+    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.43 2 2 0 0 1 3.6 1.24h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.82a16 16 0 0 0 6 6l.94-.94a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
+  </svg>
+  <div class="sending-title">ENVIANDO ALERTAS</div>
+  <div class="sending-contacts" id="sending-contacts-list"></div>
+  <div style="margin-top:20px;font-size:13px;color:rgba(255,255,255,0.4);text-align:center;" id="sending-status-msg">Abrindo mensagens...</div>
+</div>
+
+<!-- CONTACTS SCREEN -->
+<div class="screen" id="screen-contacts">
+  <div class="screen-header">
+    <div class="btn-icon" onclick="showScreen('home')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+    </div>
+    <span class="screen-title">CONTATOS DE EMERGÊNCIA</span>
+  </div>
+
+  <div class="contacts-list" id="contacts-list">
+    <!-- Populated by JS -->
+  </div>
+
+  <div class="add-contact-form">
+    <div class="form-title">+ Adicionar contato</div>
+    <div class="form-row">
+      <input class="form-input" id="input-name" placeholder="Nome" type="text" autocomplete="off" onkeypress="if(event.key==='Enter')document.getElementById('input-phone').focus()">
+      <input class="form-input" id="input-phone" placeholder="(11) 99999-9999" type="tel" autocomplete="off" onkeypress="if(event.key==='Enter')addContact()">
+    </div>
+    <button class="btn-add" onclick="addContact()">Adicionar</button>
+  </div>
+</div>
+
+<!-- RUN SCREEN -->
+<div class="screen" id="screen-run">
+  <div class="run-header">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="btn-icon" onclick="showScreen('home')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+      </div>
+      <span style="font-family:'Bebas Neue';font-size:22px;letter-spacing:3px;color:var(--purple-light)">MODO ANDAR</span>
+    </div>
+    <div class="run-status" id="run-gps-status">
+      <div class="run-dot"></div>
+      <span>GPS ATIVO</span>
+    </div>
+  </div>
+
+  <div class="run-stats">
+    <div class="stat-card">
+      <div class="stat-label">Tempo</div>
+      <div class="stat-value" id="run-time">00:00<span class="stat-unit"></span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Distância</div>
+      <div class="stat-value" id="run-dist">0.00<span class="stat-unit">km</span></div>
+    </div>
+  </div>
+
+  <div class="run-coords" id="run-coords-display">
+    📍 Aguardando GPS...
+  </div>
+
+  <div class="run-panic-area">
+    <button class="run-panic-btn" onclick="triggerPanic()">
+      <span class="panic-btn-label" style="font-size:28px">SOS</span>
+      <span class="panic-btn-sub">EMERGÊNCIA</span>
+    </button>
+    <button class="btn-stop-run" onclick="stopRun()" id="btn-stop-run" style="display:none">
+      ⏹ PARAR MARCHA
+    </button>
+    <button class="btn-add" style="margin-top:16px;padding:14px 40px;border-radius:50px;" onclick="startRun()" id="btn-start-run">
+      ▶ INICIAR MARCHA
+    </button>
+  </div>
+</div>
+
+<!-- SETTINGS SCREEN -->
+<div class="screen" id="screen-settings">
+  <div class="screen-header">
+    <div class="btn-icon" onclick="showScreen('home')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+    </div>
+    <span class="screen-title">CONFIGURAÇÕES</span>
+  </div>
+
+  <div class="settings-list">
+    <div class="setting-group-label">Mensagem de socorro</div>
+    <div class="safe-message-box">
+      <div class="msg-label">Texto enviado com sua localização</div>
+      <textarea class="msg-textarea" id="sos-message" rows="3" placeholder="Digite sua mensagem de emergência..."></textarea>
+    </div>
+
+    <div class="setting-group-label">Contatos (<span id="contact-count">0</span>)</div>
+    <div class="setting-item" onclick="showScreen('contacts')">
+      <div class="setting-left">
+        <div class="setting-name">Gerenciar contatos</div>
+        <div class="setting-desc">Adicione pessoas de confiança</div>
+      </div>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gray)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+
+    <div class="setting-group-label">Comportamento</div>
+    <div class="setting-item">
+      <div class="setting-left">
+        <div class="setting-name">Contagem regressiva</div>
+        <div class="setting-desc">
+          <span id="countdown-val">5</span> segundos antes de enviar (anti-acidental)
+        </div>
+      </div>
+      <div class="toggle on" id="toggle-countdown" onclick="toggleSetting('countdown')"></div>
+    </div>
+
+    <div class="setting-group-label">GPS</div>
+    <div class="setting-item">
+      <div class="setting-left">
+        <div class="setting-name">GPS automático</div>
+        <div class="setting-desc">Mantém localização sempre atualizada</div>
+      </div>
+      <div class="toggle on" id="toggle-autoGps" onclick="toggleSetting('autoGps')"></div>
+    </div>
+
+    <div class="setting-group-label">Feedback</div>
+    <div class="setting-item">
+      <div class="setting-left">
+        <div class="setting-name">Alarme sonoro</div>
+        <div class="setting-desc">Toca sirene ao acionar o SOS</div>
+      </div>
+      <div class="toggle on" id="toggle-sound" onclick="toggleSetting('sound')"></div>
+    </div>
+
+    <div class="setting-item">
+      <div class="setting-left">
+        <div class="setting-name">Vibração</div>
+        <div class="setting-desc">Vibra ao enviar o alerta</div>
+      </div>
+      <div class="toggle on" id="toggle-vibrate" onclick="toggleSetting('vibrate')"></div>
+    </div>
+
+    <div class="setting-group-label">Segurança</div>
+    <div class="setting-item" onclick="goDiscrete()">
+      <div class="setting-left">
+        <div class="setting-name">Modo discreto</div>
+        <div class="setting-desc">Abre calculadora falsa para esconder o app</div>
+      </div>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gray)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+
+    <div class="setting-group-label">Sobre</div>
+    <div class="setting-item">
+      <div class="setting-left">
+        <div class="setting-name">Andar Segura</div>
+        <div class="setting-desc">Versão 2.0 · Para mulheres que se movem com segurança</div>
+      </div>
+      <div class="setting-badge">v2.0</div>
+    </div>
+  </div>
+  
+  <div style="padding: 16px 24px; text-align: center;">
+    <button onclick="exportData()" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:var(--gray);padding:10px 20px;border-radius:12px;font-size:12px;cursor:pointer;margin:4px;">
+      📤 Exportar dados
+    </button>
+    <button onclick="importData()" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:var(--gray);padding:10px 20px;border-radius:12px;font-size:12px;cursor:pointer;margin:4px;">
+      📥 Importar dados
+    </button>
+  </div>
+</div>
+
+<!-- DISCRETE SCREEN (fake calculator) -->
+<div class="screen" id="screen-discrete">
+  <div class="calc-display">
+    <div class="calc-expression" id="calc-expr"></div>
+    <div class="calc-result" id="calc-result">0</div>
+  </div>
+  <div class="calc-grid" id="calc-grid">
+    <!-- Built by JS -->
+  </div>
+  <div class="discrete-hint">toque = 3× para sair</div>
+</div>
+
+<script>
+// ===== APP STATE =====
+const STORAGE_KEYS = {
+  CONTACTS: 'as_contacts',
+  SETTINGS: 'as_settings',
+  FIRST_RUN: 'as_first_run'
+};
+
+let appState = {
+  contacts: JSON.parse(localStorage.getItem(STORAGE_KEYS.CONTACTS) || '[]'),
+  settings: JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || JSON.stringify({
+    countdown: true,
+    countdownSeconds: 5,
+    sound: true,
+    vibrate: true,
+    autoGps: true,
+    sosMessage: '🚨 PRECISO DE AJUDA! Estou em perigo. Minha localização atual:'
+  })),
+  currentLocation: null,
+  locationError: null,
+  runActive: false,
+  runStart: null,
+  runTimer: null,
+  countdownTimer: null,
+  countdownVal: 5,
+  eqTapCount: 0,
+  eqTapTimer: null,
+  holdTimer: null,
+  gpsWatcher: null,
+  gpsAccuracy: null,
+  isFirstRun: localStorage.getItem(STORAGE_KEYS.FIRST_RUN) === null
+};
+
+// ===== INIT =====
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('screen-splash').classList.remove('active');
+    
+    if (appState.isFirstRun) {
+      localStorage.setItem(STORAGE_KEYS.FIRST_RUN, 'false');
+      showToast('Bem-vinda! Configure seus contatos de emergência.');
+    }
+    
+    showScreen('home');
+    initGPS();
+    renderContacts();
+    loadSettings();
+    setupEventListeners();
+  }, 2000);
+});
+
+function setupEventListeners() {
+  const msgEl = document.getElementById('sos-message');
+  if (msgEl) {
+    msgEl.addEventListener('input', () => {
+      appState.settings.sosMessage = msgEl.value;
+      saveSettings();
+    });
+  }
+  
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && appState.settings.autoGps) {
+      refreshLocation();
+    }
+  });
+  
+  updateContactBadge();
+}
+
+function updateContactBadge() {
+  const badge = document.getElementById('contact-badge');
+  const count = appState.contacts.length;
+  if (badge) {
+    badge.textContent = count > 0 ? `${count} contato${count !== 1 ? 's' : ''}` : 'sem contatos';
+    badge.style.background = count > 0 ? 'rgba(76,175,80,0.3)' : 'rgba(255,23,68,0.3)';
+  }
+}
+
+function refreshLocation() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      appState.currentLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      appState.locationError = null;
+      updateLocationDisplay();
+    },
+    err => {
+      appState.locationError = err.message;
+      updateLocationDisplay();
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+}
+
+function updateLocationDisplay() {
+  const statusText = document.getElementById('status-text');
+  const coords = appState.currentLocation;
+  const error = appState.locationError;
+  
+  if (error) {
+    statusText.textContent = '⚠️ GPS: ' + error;
+    statusText.style.color = 'var(--red-panic)';
+  } else if (coords) {
+    statusText.textContent = `GPS ativo · ${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}`;
+    statusText.style.color = 'var(--purple-pale)';
+  } else {
+    statusText.textContent = 'GPS ativo · Pronta para proteger';
+  }
+}
+
+// ===== SCREEN NAVIGATION =====
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  // Update nav
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active-nav'));
+  const navMap = { home: 0, run: 1, contacts: 2, settings: 3 };
+  if (navMap[name] !== undefined) {
+    document.querySelectorAll('.nav-btn')[navMap[name]]?.classList.add('active-nav');
+  }
+}
+
+// ===== GPS =====
+function initGPS() {
+  if (!navigator.geolocation) {
+    document.getElementById('status-text').textContent = 'GPS não disponível neste dispositivo';
+    document.getElementById('status-text').style.color = 'var(--red-panic)';
+    return;
+  }
+  
+  document.getElementById('status-text').textContent = '🔄 Obtendo localização...';
+  
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      appState.currentLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      appState.gpsAccuracy = pos.coords.accuracy;
+      appState.locationError = null;
+      updateLocationDisplay();
+    },
+    err => {
+      appState.locationError = err.message;
+      updateLocationDisplay();
+    },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
+  );
+  
+  if (appState.settings.autoGps) {
+    startGPSWatcher();
+  }
+}
+
+function startGPSWatcher() {
+  if (!navigator.geolocation) return;
+  
+  appState.gpsWatcher = navigator.geolocation.watchPosition(
+    pos => {
+      appState.currentLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      appState.gpsAccuracy = pos.coords.accuracy;
+      appState.locationError = null;
+      updateLocationDisplay();
+    },
+    err => {
+      appState.locationError = err.message;
+    },
+    { enableHighAccuracy: true, maximumAge: 10000 }
+  );
+}
+
+function stopGPSWatcher() {
+  if (appState.gpsWatcher && navigator.geolocation) {
+    navigator.geolocation.clearWatch(appState.gpsWatcher);
+    appState.gpsWatcher = null;
+  }
+}
+
+function getLocationString() {
+  if (appState.currentLocation) {
+    const { lat, lng } = appState.currentLocation;
+    const accuracy = appState.gpsAccuracy ? ` (±${Math.round(appState.gpsAccuracy)}m)` : '';
+    return `${lat.toFixed(6)}, ${lng.toFixed(6)}${accuracy}\nhttps://maps.google.com/?q=${lat},${lng}`;
+  }
+  return 'Localização não disponível';
+}
+
+// ===== PANIC =====
+let holdTimeout = null;
+let tapCount = 0;
+let tapTimer = null;
+
+const panicBtn   = document.getElementById('main-panic-btn');
+const halveSOS   = document.getElementById('panic-half-sos');
+const halveSMS   = document.getElementById('panic-half-sms');
+const smsPreview = document.getElementById('panic-sms-preview');
+const smsText    = document.getElementById('sms-preview-text');
+const smsConfirm = document.getElementById('sms-confirm-btn');
+const smsCancel  = document.getElementById('sms-cancel-btn');
+
+// --- Metade superior: abre preview da mensagem ---
+function openSMSPreview() {
+  if (appState.contacts.length === 0) {
+    showToast('⚠️ Cadastre contatos de emergência primeiro!');
+    setTimeout(() => showScreen('contacts'), 1500);
+    return;
+  }
+  // Monta preview da mensagem
+  const loc = appState.currentLocation
+    ? `${appState.currentLocation.lat.toFixed(5)}, ${appState.currentLocation.lng.toFixed(5)}\nmaps.google.com/?q=${appState.currentLocation.lat},${appState.currentLocation.lng}`
+    : 'Aguardando GPS...';
+  const msg = appState.settings.sosMessage || '🚨 PRECISO DE AJUDA! Estou em perigo. Minha localização:';
+  smsText.textContent = `${msg}\n\n${loc}`;
+  panicBtn.classList.add('preview-open');
+  if (appState.settings.vibrate && navigator.vibrate) navigator.vibrate(60);
+}
+
+function closeSMSPreview() {
+  panicBtn.classList.remove('preview-open');
+}
+
+halveSOS.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); });
+halveSOS.addEventListener('touchend',   (e) => { e.preventDefault(); e.stopPropagation(); openSMSPreview(); });
+halveSOS.addEventListener('mouseup',    (e) => { e.stopPropagation(); openSMSPreview(); });
+
+// Botão ENVIAR dentro do preview
+smsConfirm.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); });
+smsConfirm.addEventListener('touchend',   (e) => { e.preventDefault(); e.stopPropagation(); closeSMSPreview(); sendSOS(); });
+smsConfirm.addEventListener('mouseup',    (e) => { e.stopPropagation(); closeSMSPreview(); sendSOS(); });
+
+// Botão cancelar
+smsCancel.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); });
+smsCancel.addEventListener('touchend',   (e) => { e.preventDefault(); e.stopPropagation(); closeSMSPreview(); });
+smsCancel.addEventListener('mouseup',    (e) => { e.stopPropagation(); closeSMSPreview(); });
+
+// --- Metade inferior: SMS direto sem preview ---
+halveSMS.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); });
+halveSMS.addEventListener('touchend',   (e) => { e.preventDefault(); e.stopPropagation(); sendSOSDirect(); });
+halveSMS.addEventListener('mouseup',    (e) => { e.stopPropagation(); sendSOSDirect(); });
+
+function sendSOSDirect() {
+  if (appState.contacts.length === 0) {
+    showToast('⚠️ Cadastre contatos de emergência primeiro!');
+    setTimeout(() => showScreen('contacts'), 1500);
+    return;
+  }
+  if (appState.settings.vibrate && navigator.vibrate) navigator.vibrate([100, 50, 100]);
+  sendSOS();
+}
+
+function triggerPanic() {
+  closeSMSPreview();
+  if (appState.contacts.length === 0) {
+    showToast('⚠️ Cadastre contatos de emergência primeiro!');
+    setTimeout(() => showScreen('contacts'), 1500);
+    return;
+  }
+  if (appState.settings.vibrate && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  if (appState.settings.countdown) {
+    startCountdown();
+  } else {
+    sendSOS();
+  }
+}
+
+
+function startCountdown() {
+  appState.countdownVal = appState.settings.countdownSeconds || 5;
+  document.getElementById('countdown-num').textContent = appState.countdownVal;
+  showScreen('countdown');
+  
+  appState.countdownTimer = setInterval(() => {
+    appState.countdownVal--;
+    document.getElementById('countdown-num').textContent = appState.countdownVal;
+    
+    if (appState.settings.vibrate && navigator.vibrate) {
+      navigator.vibrate(80);
+    }
+    
+    if (appState.countdownVal <= 0) {
+      clearInterval(appState.countdownTimer);
+      sendSOS();
+    }
+  }, 1000);
+}
+
+function cancelPanic() {
+  clearInterval(appState.countdownTimer);
+  showScreen('home');
+  showToast('✅ Alerta cancelado');
+}
+
+async function sendSOS() {
+  clearInterval(appState.countdownTimer);
+  
+  showScreen('sending');
+  
+  document.getElementById('sending-status-msg').textContent = '🔄 Obtendo localização atual...';
+  
+  const locationPromise = new Promise((resolve) => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          appState.currentLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          appState.gpsAccuracy = pos.coords.accuracy;
+          resolve(true);
+        },
+        () => resolve(false),
+        { enableHighAccuracy: true, timeout: 5000 }
+      );
+    } else {
+      resolve(false);
+    }
+  });
+  
+  await locationPromise;
+  doSendSOS();
+}
+
+function doSendSOS() {
+  const contacts = appState.contacts;
+  
+  showScreen('sending');
+  
+  const locStr = getLocationString();
+  const sosMsg = appState.settings.sosMessage || '🚨 PRECISO DE AJUDA! Estou em perigo. Minha localização:';
+  const fullMsg = `${sosMsg}\n\n${locStr}`;
+  
+  const listEl = document.getElementById('sending-contacts-list');
+  listEl.innerHTML = contacts.map((c, i) => `
+    <div class="contact-sending-item" id="contact-sending-${i}">
+      <span>⏳</span>
+      <div>
+        <div style="font-weight:700">${c.name}</div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.5)">${c.phone}</div>
+      </div>
+    </div>
+  `).join('');
+  
+  // Som removido conforme solicitado
+  if (appState.settings.vibrate && navigator.vibrate) {
+    navigator.vibrate([300, 200, 300, 200, 500]);
+  }
+  
+  const encodedMsg = encodeURIComponent(fullMsg);
+  let contactIdx = 0;
+  let sentCount = 0;
+  
+  function updateContactStatus(idx, status, icon) {
+    const el = document.getElementById(`contact-sending-${idx}`);
+    if (el) {
+      el.innerHTML = `
+        <span>${icon}</span>
+        <div>
+          <div style="font-weight:700">${contacts[idx].name}</div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.5)">${contacts[idx].phone}</div>
+        </div>
+      `;
+      el.style.borderLeftColor = status === 'success' ? '#4caf50' : status === 'error' ? '#ff1744' : '#ff9f0a';
+    }
+  }
+  
+  function sendNext() {
+    if (contactIdx >= contacts.length) {
+      document.getElementById('sending-status-msg').textContent = 
+        `✅ ${sentCount}/${contacts.length} alertas enviados`;
+      document.getElementById('sending-status-msg').style.color = '#4caf50';
+      
+      setTimeout(() => {
+        showToast(`Alerta enviado para ${sentCount} contato(s)`);
+        showScreen('home');
+      }, 2500);
+      return;
+    }
+    
+    const contact = contacts[contactIdx];
+    const phone = contact.phone.replace(/\D/g, '');
+    document.getElementById('sending-status-msg').textContent = 
+      `Enviando para ${contact.name}... (${contactIdx + 1}/${contacts.length})`;
+    document.getElementById('sending-status-msg').style.color = 'rgba(255,255,255,0.6)';
+    
+    const smsLink = `sms:${phone}${getSMSSeparator()}body=${encodedMsg}`;
+    
+    updateContactStatus(contactIdx, 'sending', '📱');
+    
+    // Tenta Web Share API primeiro (Android Chrome — pode disparar sem abrir app separado)
+    const tryShare = async () => {
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: '🚨 Emergência',
+            text: `${decodeURIComponent(encodedMsg)}`,
+            url: ''
+          });
+          return true;
+        } catch(shareErr) {
+          // Usuária cancelou ou não suportado — prossegue com smsLink
+          return false;
+        }
+      }
+      return false;
+    };
+    
+    // Disparo via window.location (não abre nova aba, mais silencioso)
+    const fireSMS = () => {
+      try {
+        window.location.href = smsLink;
+      } catch(e) {
+        // fallback para open caso location.href falhe
+        window.open(smsLink, '_self');
+      }
+    };
+    
+    tryShare().then(shared => {
+      if (!shared) fireSMS();
+      
+      setTimeout(() => {
+        sentCount++;
+        updateContactStatus(contactIdx, 'success', '✅');
+        contactIdx++;
+        setTimeout(sendNext, 1800);
+      }, 1000);
+    });
+  }
+  
+  setTimeout(sendNext, 600);
+}
+
+function getSMSSeparator() {
+  // iOS uses &, Android uses ?
+  const ua = navigator.userAgent;
+  if (/iPad|iPhone|iPod/.test(ua)) return '&';
+  return '?';
+}
+
+// ===== ALARM SOUND =====
+let alarmInterval = null;
+
+function playAlarmSound() {
+  if (alarmInterval) return;
+  
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    const playPattern = () => {
+      const pattern = [880, 0, 880, 0, 1320, 0, 1100];
+      let t = ctx.currentTime;
+      
+      pattern.forEach((freq) => {
+        if (freq === 0) { 
+          t += 0.12; 
+          return; 
+        }
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); 
+        gain.connect(ctx.destination);
+        osc.frequency.value = freq;
+        osc.type = 'sawtooth';
+        gain.gain.setValueAtTime(0.25, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        osc.start(t); 
+        osc.stop(t + 0.25);
+        t += 0.3;
+      });
+    };
+    
+    playPattern();
+    alarmInterval = setInterval(playPattern, 2500);
+    
+    setTimeout(() => {
+      if (alarmInterval) {
+        clearInterval(alarmInterval);
+        alarmInterval = null;
+      }
+    }, 15000);
+    
+  } catch(e) {
+    console.log('Audio not supported');
+  }
+}
+
+function stopAlarmSound() {
+  if (alarmInterval) {
+    clearInterval(alarmInterval);
+    alarmInterval = null;
+  }
+}
+
+// ===== CONTACTS =====
+function renderContacts() {
+  const list = document.getElementById('contacts-list');
+  if (appState.contacts.length === 0) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <div style="font-size:40px;margin-bottom:12px">👤</div>
+        Nenhum contato cadastrado ainda.<br>
+        Adicione pelo menos uma pessoa de confiança<br>que receberá seu SMS de emergência.
+      </div>`;
+    updateContactBadge();
+    return;
+  }
+  list.innerHTML = appState.contacts.map((c, i) => `
+    <div class="contact-card">
+      <div class="contact-order">${i+1}</div>
+      <div class="contact-avatar">${c.name.charAt(0).toUpperCase()}</div>
+      <div class="contact-info">
+        <div class="contact-name">${escapeHtml(c.name)}</div>
+        <div class="contact-phone">${escapeHtml(c.phone)}</div>
+      </div>
+      <button class="btn-delete" onclick="deleteContact(${i})">✕</button>
+    </div>
+  `).join('');
+  updateContactBadge();
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function addContact() {
+  const nameInput = document.getElementById('input-name');
+  const phoneInput = document.getElementById('input-phone');
+  const name = nameInput.value.trim();
+  const phone = phoneInput.value.trim();
+  
+  if (!name) {
+    showToast('⚠️ Digite um nome');
+    nameInput.focus();
+    return;
+  }
+  if (!phone) {
+    showToast('⚠️ Digite um telefone');
+    phoneInput.focus();
+    return;
+  }
+  
+  const cleanPhone = phone.replace(/[^\d\(\)\-\+\s]/g, '');
+  appState.contacts.push({ name, phone: cleanPhone });
+  saveContacts();
+  renderContacts();
+  nameInput.value = '';
+  phoneInput.value = '';
+  nameInput.focus();
+  showToast(`✅ ${name} adicionado(a)!`);
+}
+
+function deleteContact(idx) {
+  const name = appState.contacts[idx].name;
+  appState.contacts.splice(idx, 1);
+  saveContacts();
+  renderContacts();
+  showToast(`🗑 ${name} removido(a)`);
+}
+
+function saveContacts() {
+  localStorage.setItem(STORAGE_KEYS.CONTACTS, JSON.stringify(appState.contacts));
+}
+
+// ===== RUN MODE =====
+let runSeconds = 0;
+let runDist = 0;
+let lastPos = null;
+
+function startRun() {
+  appState.runActive = true;
+  runSeconds = 0; runDist = 0; lastPos = null;
+  document.getElementById('btn-start-run').style.display = 'none';
+  document.getElementById('btn-stop-run').style.display = 'block';
+
+  // Start timer
+  appState.runTimer = setInterval(() => {
+    runSeconds++;
+    const m = String(Math.floor(runSeconds/60)).padStart(2,'0');
+    const s = String(runSeconds%60).padStart(2,'0');
+    document.getElementById('run-time').innerHTML = `${m}:${s}`;
+  }, 1000);
+
+  // Start GPS tracking
+  if (navigator.geolocation) {
+    appState.gpsWatcher = navigator.geolocation.watchPosition(
+      pos => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        appState.currentLocation = { lat, lng };
+        document.getElementById('run-coords-display').textContent =
+          `📍 ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+
+        if (lastPos) {
+          runDist += haversine(lastPos.lat, lastPos.lng, lat, lng);
+          document.getElementById('run-dist').innerHTML = `${runDist.toFixed(2)}<span class="stat-unit">km</span>`;
+        }
+        lastPos = { lat, lng };
+      },
+      null,
+      { enableHighAccuracy: true, distanceFilter: 5 }
+    );
+  }
+  showToast('▶ Corrida iniciada! GPS ativo.');
+}
+
+function stopRun() {
+  appState.runActive = false;
+  clearInterval(appState.runTimer);
+  if (appState.gpsWatcher) navigator.geolocation.clearWatch(appState.gpsWatcher);
+  document.getElementById('btn-start-run').style.display = 'block';
+  document.getElementById('btn-stop-run').style.display = 'none';
+  showToast('⏹ Corrida encerrada');
+}
+
+function haversine(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const dLat = (lat2-lat1)*Math.PI/180;
+  const dLng = (lng2-lng1)*Math.PI/180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+// ===== SETTINGS =====
+function loadSettings() {
+  const s = appState.settings;
+  const defaults = {
+    countdown: true,
+    countdownSeconds: 5,
+    sound: true,
+    vibrate: true,
+    autoGps: true,
+    sosMessage: '🚨 PRECISO DE AJUDA! Estou em perigo. Minha localização atual:'
+  };
+  
+  Object.keys(defaults).forEach(k => {
+    if (s[k] === undefined) s[k] = defaults[k];
+  });
+  
+  ['countdown','sound','vibrate','autoGps'].forEach(k => {
+    const el = document.getElementById('toggle-'+k);
+    if (el) el.classList.toggle('on', s[k]);
+  });
+  
+  const msgEl = document.getElementById('sos-message');
+  if (msgEl) msgEl.value = s.sosMessage;
+  
+  const countdownValEl = document.getElementById('countdown-val');
+  if (countdownValEl) countdownValEl.textContent = s.countdownSeconds || 5;
+  
+  updateContactCount();
+}
+
+function updateContactCount() {
+  const countEl = document.getElementById('contact-count');
+  if (countEl) {
+    countEl.textContent = `${appState.contacts.length} contato${appState.contacts.length !== 1 ? 's' : ''}`;
+  }
+}
+
+function toggleSetting(key) {
+  appState.settings[key] = !appState.settings[key];
+  document.getElementById('toggle-'+key)?.classList.toggle('on', appState.settings[key]);
+  
+  if (key === 'autoGps') {
+    if (appState.settings.autoGps) {
+      startGPSWatcher();
+    } else {
+      stopGPSWatcher();
+    }
+  }
+  
+  if (key === 'countdown') {
+    const countdownValEl = document.getElementById('countdown-val');
+    if (countdownValEl) {
+      countdownValEl.textContent = appState.settings.countdownSeconds || 5;
+    }
+  }
+  
+  saveSettings();
+}
+
+function setCountdownValue(val) {
+  appState.settings.countdownSeconds = val;
+  document.getElementById('countdown-val').textContent = val;
+  saveSettings();
+  showToast(`Contagem: ${val} segundos`);
+}
+
+function saveSettings() {
+  localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(appState.settings));
+}
+
+// ===== DISCRETE MODE (fake calculator) =====
+let calcDisplay = '0';
+let calcExpr = '';
+let calcOp = null;
+let calcPrev = null;
+let calcFresh = true;
+let eqTaps = 0;
+let eqTapTimer2 = null;
+
+function goDiscrete() {
+  buildCalc();
+  showScreen('discrete');
+}
+
+function buildCalc() {
+  const buttons = [
+    ['AC','±','%','÷'],
+    ['7','8','9','×'],
+    ['4','5','6','−'],
+    ['1','2','3','+'],
+    ['0','','.',  '=']
+  ];
+  const grid = document.getElementById('calc-grid');
+  grid.innerHTML = '';
+  buttons.forEach(row => {
+    row.forEach(label => {
+      const btn = document.createElement('button');
+      btn.className = 'calc-btn';
+      btn.textContent = label;
+      if (['÷','×','−','+'].includes(label)) btn.classList.add('op');
+      if (['AC','±','%'].includes(label)) btn.classList.add('func');
+      if (label === '=') btn.classList.add('eq');
+      if (label === '0') btn.classList.add('zero');
+      if (label === '' && row.indexOf(label) === 1) { btn.style.display='none'; }
+      btn.addEventListener('click', () => calcPress(label));
+      grid.appendChild(btn);
+    });
+  });
+}
+
+function calcPress(key) {
+  const resultEl = document.getElementById('calc-result');
+  const exprEl = document.getElementById('calc-expr');
+
+  if (key === '=') {
+    // Triple tap = to exit discrete mode
+    eqTaps++;
+    clearTimeout(eqTapTimer2);
+    eqTapTimer2 = setTimeout(() => { eqTaps = 0; }, 1500);
+    if (eqTaps >= 3) {
+      eqTaps = 0;
+      showScreen('home');
+      return;
+    }
+    // Evaluate
+    if (calcOp && calcPrev !== null) {
+      const curr = parseFloat(calcDisplay);
+      let res;
+      switch(calcOp) {
+        case '+': res = calcPrev + curr; break;
+        case '−': res = calcPrev - curr; break;
+        case '×': res = calcPrev * curr; break;
+        case '÷': res = curr !== 0 ? calcPrev / curr : 'Erro'; break;
+      }
+      calcDisplay = String(parseFloat(res.toFixed(8)));
+      calcOp = null; calcPrev = null; calcFresh = true;
+      exprEl.textContent = '';
+    }
+    resultEl.textContent = calcDisplay;
+    return;
+  }
+
+  if (key === 'AC') { calcDisplay='0'; calcExpr=''; calcOp=null; calcPrev=null; calcFresh=true; }
+  else if (key === '±') { calcDisplay = String(-parseFloat(calcDisplay)); }
+  else if (key === '%') { calcDisplay = String(parseFloat(calcDisplay)/100); }
+  else if (['÷','×','−','+'].includes(key)) {
+    calcPrev = parseFloat(calcDisplay);
+    calcOp = key;
+    calcFresh = true;
+    exprEl.textContent = calcDisplay + ' ' + key;
+  } else if (key === '.') {
+    if (calcFresh) { calcDisplay = '0.'; calcFresh = false; }
+    else if (!calcDisplay.includes('.')) calcDisplay += '.';
+  } else {
+    if (calcFresh || calcDisplay === '0') { calcDisplay = key; calcFresh = false; }
+    else calcDisplay += key;
+  }
+  resultEl.textContent = calcDisplay;
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ===== DATA EXPORT/IMPORT =====
+function exportData() {
+  const data = {
+    contacts: appState.contacts,
+    settings: appState.settings,
+    exportedAt: new Date().toISOString()
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `andarsegura-backup-${new Date().toISOString().split('T')[0]}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📤 Dados exportados!');
+}
+
+function importData() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json';
+  input.onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      
+      if (data.contacts && Array.isArray(data.contacts)) {
+        appState.contacts = data.contacts;
+        saveContacts();
+        renderContacts();
+      }
+      
+      if (data.settings) {
+        appState.settings = { ...appState.settings, ...data.settings };
+        saveSettings();
+        loadSettings();
+      }
+      
+      showToast('📥 Dados importados com sucesso!');
+    } catch(err) {
+      showToast('❌ Erro ao importar dados');
+    }
+  };
+  input.click();
+}
+
+function clearAllData() {
+  if (confirm('Tem certeza que deseja apagar todos os dados? Esta ação não pode ser desfeita.')) {
+    localStorage.clear();
+    location.reload();
+  }
+}
+
+// ===== SERVICE WORKER =====
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(() => {
+    console.log('Service Worker registrado');
+  }).catch(() => {
+    console.log('Service Worker não disponível');
+  });
+}
+</script>
+</body>
+</html>

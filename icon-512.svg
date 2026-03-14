@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="80" fill="#1a0028"/>
+  <defs>
+    <radialGradient id="sg" cx="40%" cy="35%">
+      <stop offset="0%" stop-color="#c060ff"/>
+      <stop offset="100%" stop-color="#4a0072"/>
+    </radialGradient>
+  </defs>
+  <!-- Shield -->
+  <path d="M256 60 L390 118 L390 256 Q390 370 256 452 Q122 370 122 256 L122 118 Z" fill="url(#sg)"/>
+  <!-- Female symbol -->
+  <circle cx="256" cy="220" r="72" fill="none" stroke="white" stroke-width="16"/>
+  <line x1="256" y1="292" x2="256" y2="360" stroke="white" stroke-width="16" stroke-linecap="round"/>
+  <line x1="216" y1="326" x2="296" y2="326" stroke="white" stroke-width="16" stroke-linecap="round"/>
+  <!-- Constructivist shout lines -->
+  <line x1="338" y1="150" x2="400" y2="110" stroke="#ffd600" stroke-width="10" opacity="0.9"/>
+  <line x1="345" y1="195" x2="420" y2="168" stroke="#ffd600" stroke-width="8" opacity="0.7"/>
+  <line x1="344" y1="240" x2="425" y2="238" stroke="#ffd600" stroke-width="6" opacity="0.5"/>
+</svg>
